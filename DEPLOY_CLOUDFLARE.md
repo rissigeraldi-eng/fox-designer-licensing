@@ -7,52 +7,56 @@ Esta versão roda **online 24 horas por dia**, **nunca hiberna** e usa **banco S
 
 ---
 
-## Passo a passo (3 minutos — via terminal no seu PC)
+## Opção A — Sem terminal (direto pelo navegador, ~3 minutos)
+
+1. Crie uma conta gratuita em [dash.cloudflare.com](https://dash.cloudflare.com/) (não pede cartão).
+2. **Criar o banco de dados permanente (D1):**
+   - No menu lateral, vá em **Storage & Databases → D1 SQL Database → Create**.
+   - Dê o nome `fox-designer-licensing` e clique em **Create**.
+3. **Importar este repositório:**
+   - Vá em **Compute (Workers) → Workers & Pages → Create application → GitHub**.
+   - Conecte sua conta GitHub e escolha `rissigeraldi-eng/fox-designer-licensing`.
+   - Em **Deploy command**, mantenha `npx wrangler deploy` e clique em **Save and Deploy**.
+4. **Ligar o banco `DB` ao Worker:**
+   - Abra o Worker `fox-designer-licensing` criado → aba **Bindings → Add binding → D1 database**.
+   - **Variable name:** `DB` (exatamente em maiúsculas).
+   - Selecione o banco `fox-designer-licensing` e salve.
+5. **Definir a senha do painel (`ADMIN_TOKEN`):**
+   - Ainda no Worker, vá em **Settings → Variables and Secrets → Add**.
+   - **Type:** `Secret`.
+   - **Variable name:** `ADMIN_TOKEN`.
+   - **Value:** uma senha longa e aleatória.
+   - Clique em **Save / Deploy**.
+
+*(As tabelas são criadas automaticamente na primeira requisição da API — você não precisa rodar SQL manualmente.)*
+
+---
+
+## Opção B — Via terminal no seu PC (`wrangler`)
 
 Pré-requisito: ter o [Node.js](https://nodejs.org/) instalado.
 
-### 1. Entrar na pasta do projeto e fazer login na Cloudflare
 ```bash
 npx wrangler login
-```
-(Vai abrir o navegador para você criar/entrar na sua conta gratuita da Cloudflare.)
-
-### 2. Criar o banco de dados permanente (D1)
-```bash
 npx wrangler d1 create fox-designer-licensing
 ```
-O terminal vai mostrar um `database_id` (ex.: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`).  
-Abra o arquivo `wrangler.jsonc` e substitua `"SUBSTITUA_PELO_ID_DO_SEU_D1"` por esse ID.
+Quando o terminal perguntar se deseja adicionar o binding ao `wrangler.jsonc`, responda **Yes** e garanta que `"binding"` seja `"DB"` (não `fox_designer_licensing`).
 
-### 3. Criar as tabelas no banco D1
+Depois execute:
 ```bash
 npx wrangler d1 execute fox-designer-licensing --remote --file=./schema.sql
-```
-*(Mesmo se pular este passo, o Worker também cria as tabelas automaticamente na primeira requisição.)*
-
-### 4. Definir sua senha do painel (`ADMIN_TOKEN`)
-```bash
 npx wrangler secret put ADMIN_TOKEN
-```
-Cole uma senha longa e aleatória quando pedir e pressione Enter.
-
-### 5. Publicar online 24/7
-```bash
 npx wrangler deploy
-```
-Pronto! O terminal vai exibir a URL pública, no formato:
-```
-https://fox-designer-licensing.SEU-SUBDOMINIO.workers.dev
 ```
 
 ---
 
 ## Após publicar
 
-1. Abra a nova URL no navegador e entre com seu `ADMIN_TOKEN`.
-2. Teste `https://SUA-URL.workers.dev/health` (deve retornar `{"ok":true,"service":"Fox Designer Licensing"}`).
+1. Abra a URL `https://fox-designer-licensing.SEU-SUBDOMINIO.workers.dev` e entre com seu `ADMIN_TOKEN`.
+2. Teste `/health` — deve retornar `{"ok":true,"service":"Fox Designer Licensing"}`.
 3. Atualize o `api-url` no `config.yml` dos seus plugins Minecraft para a nova URL (sem barra no final).
-4. **Dica de backup:** você pode exportar o banco D1 quando quiser com:
+4. **Dica de backup:** exporte o banco quando quiser com:
    ```bash
    npx wrangler d1 export fox-designer-licensing --remote --output=backup.sql
    ```
