@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fox Designer | Licenças</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131b;color:#eef2ff;font:15px Arial,sans-serif}
+main{max-width:1050px;margin:35px auto;padding:20px}.card{background:#191f2b;border:1px solid #30394a;border-radius:12px;padding:20px;margin:16px 0}
+h1{margin:0 0 8px;color:#fff}small,.muted{color:#aab4c7}input,button{padding:11px;border-radius:7px;border:1px solid #3b465a;background:#101722;color:#fff}
+input{width:100%;margin:5px 0 12px}button{background:#e7a52b;color:#171717;font-weight:bold;cursor:pointer;border:0}
+button.danger{background:#a83b43;color:white}button.secondary{background:#34435b;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #30394a;vertical-align:top}
+code{color:#ffd27a;word-break:break-all}.hidden{display:none}.status{padding:4px 8px;border-radius:20px;background:#254d39}
+</style></head><body><main>
+<h1>FOX DESIGNER <span style="color:#e7a52b">LICENSING</span></h1><div class="muted">Painel administrativo de licenças Minecraft</div>
+<section class="card" id="login"><h3>Acesso administrativo</h3><label>Token ADMIN_TOKEN</label><input id="token" type="password" placeholder="Digite seu token administrativo"><button onclick="login()">Entrar</button><p id="loginMsg" class="muted"></p></section>
+<div id="app" class="hidden">
+<section class="card"><div class="row" style="justify-content:space-between"><h2>Nova licença</h2><button class="secondary" onclick="loadAll()">Atualizar</button></div>
+<div class="grid">
+<div><label>Identificador do plugin *</label><input id="product" placeholder="ex.: FoxPets"></div>
+<div><label>Cliente / servidor</label><input id="customer" placeholder="Nome do cliente"></div>
+<div><label>IP para pré-vincular (opcional)</label><input id="ip" placeholder="mc.exemplo.com ou 123.123.123.123"></div>
+<div><label>Porta (junto com IP)</label><input id="port" type="number" placeholder="25565"></div>
+<div><label>Expira em (opcional)</label><input id="expires" type="date"></div>
+</div><button onclick="createLicense()">Gerar licença</button><p id="createMsg" class="muted"></p></section>
+<section class="card"><h2>Licenças cadastradas</h2><div style="overflow:auto"><table><thead><tr><th>Chave</th><th>Plugin / cliente</th><th>Vínculo</th><th>Validade</th><th>Status</th><th>Ações</th></tr></thead><tbody id="licenses"></tbody></table></div></section>
+<section class="card"><h2>Atividade recente</h2><div style="overflow:auto"><table><thead><tr><th>Data</th><th>Licença</th><th>Evento</th><th>Detalhe</th></tr></thead><tbody id="events"></tbody></table></div></section>
+</div></main>
+<script>
+let adminToken='';
+async function api(path,method='GET',body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error||d.message||'Erro');return d}
+async function login(){adminToken=document.getElementById('token').value;try{await loadAll();document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden')}catch(e){document.getElementById('loginMsg').textContent=e.message;adminToken=''}}
+async function loadAll(){const [l,e]=await Promise.all([api('/api/admin/licenses'),api('/api/admin/events')]);document.getElementById('licenses').innerHTML=l.licenses.map(x=>`<tr><td><code>${esc(x.key)}</code><br><button class="secondary" onclick="copyKey('${esc(x.key)}')">Copiar</button></td><td>${esc(x.product)}<br><small>${esc(x.customer||'')}</small></td><td>${x.bound_ip?esc(x.bound_ip+':'+x.bound_port):'Vincula no primeiro uso'}</td><td>${x.expires_at?esc(x.expires_at.slice(0,10)):'Vitalícia'}</td><td>${x.active?'<span class="status">Ativa</span>':'<span style="color:#ff8585">Revogada</span>'}</td><td><button class="${x.active?'danger':'secondary'}" onclick="toggle(${x.id},${!x.active})">${x.active?'Revogar':'Ativar'}</button><br><button class="secondary" onclick="unbind(${x.id})">Limpar vínculo</button></td></tr>`).join('')||'<tr><td colspan="6">Nenhuma licença.</td></tr>';
+document.getElementById('events').innerHTML=e.events.map(x=>`<tr><td>${esc(x.created_at)}</td><td><code>${esc(x.license_key)}</code></td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join('')||'<tr><td colspan="4">Sem eventos.</td></tr>'}
+async function createLicense(){try{const ip=v('ip'),port=v('port');const d=await api('/api/admin/licenses','POST',{product:v('product'),customer:v('customer'),bound_ip:ip,bound_port:port||undefined,expires_at:v('expires')?new Date(v('expires')+'T23:59:59Z').toISOString():null});document.getElementById('createMsg').innerHTML='Licença criada: <code>'+esc(d.license.key)+'</code>';['product','customer','ip','port','expires'].forEach(x=>document.getElementById(x).value='');await loadAll()}catch(e){document.getElementById('createMsg').textContent=e.message}}
+async function toggle(id,active){try{await api('/api/admin/licenses/'+id,'PATCH',{active});await loadAll()}catch(e){alert(e.message)}}
+async function unbind(id){if(!confirm('Limpar o vínculo IP/porta? A licença será vinculada novamente no próximo uso.'))return;try{await api('/api/admin/licenses/'+id,'PATCH',{clear_binding:true});await loadAll()}catch(e){alert(e.message)}}
+function v(id){return document.getElementById(id).value.trim()}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function copyKey(k){await navigator.clipboard.writeText(k);alert('Licença copiada')}
+</script></body></html>
