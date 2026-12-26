@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fox-designer-licensing",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fox-designer-licensing",
+      "database_id": "SUBSTITUA_PELO_ID_DO_SEU_D1"
+    }
+  ]
+}
