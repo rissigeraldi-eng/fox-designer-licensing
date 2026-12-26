@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: fox-designer-licensing
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: fox-licenses
+      mountPath: /var/data
+      sizeGB: 1
